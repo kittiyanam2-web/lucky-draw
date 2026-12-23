@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>ระบบสุ่มผู้โชคดี ก่อสร้างกรมชลประทานขนาดใหญ่ที่8</title>
+
+<style>
+*{box-sizing:border-box}
+html{ -webkit-text-size-adjust:100%; }
+body{
+ margin:0;font-family:Tahoma,sans-serif;
+ background:#edf4f9;color:#173b5b
+}
+header{
+ background:#07558a;color:white;text-align:center;
+ padding:23px 12px;border-bottom:5px solid #b8d5e8
+}
+header h1{margin:0;font-size:27px}
+header p{margin:8px 0 0}
+.container{width:92%;max-width:850px;margin:28px auto}
+.machine,.section{
+ background:white;border-radius:16px;padding:23px;
+ box-shadow:0 4px 14px #173b5b12
+}
+.machine{border:5px solid #176b9e;text-align:center}
+.machine-title{
+ background:#07558a;color:white;padding:15px;
+ border-radius:9px;font-size:23px;font-weight:bold
+}
+.slots{display:flex;justify-content:center;gap:13px;margin:25px 0}
+.slot{
+ width:120px;height:130px;background:#f8fcff;
+ border:4px solid #9abed5;border-radius:12px;
+ display:flex;align-items:center;justify-content:center;
+ font-size:65px;font-weight:bold;color:#07558a
+}
+.spinning{background:#e2f2fc}
+button{
+ touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+ border:0;border-radius:8px;padding:12px 19px;
+ font-size:16px;font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.spin-btn{background:#07558a;color:white;font-size:19px;padding:15px 30px}
+.sound-btn{background:#e1edf5;color:#07558a;margin:8px}
+.status{margin-top:15px;color:#52758e}
+.section{margin-top:22px;border:1px solid #d6e5ef}
+.section h2{color:#07558a;margin-top:0}
+input{
+ width:100%;padding:12px;margin:7px 0;
+ border:1px solid #b9cedd;border-radius:7px;font-size:16px
+}
+.add-btn{background:#176b9e;color:white;width:100%;margin-top:7px}
+.count{color:#176b9e;font-weight:bold;margin-bottom:10px}
+.person{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:10px;padding:12px 3px;border-bottom:1px solid #e1eaf0
+}
+.delete-btn{background:#f4e5e5;color:#a43c3c;padding:8px 12px}
+footer{text-align:center;padding:25px;color:#71899a;font-size:13px}
+
+/* หน้าต่างประกาศรางวัล */
+.popup{
+ display:none;position:fixed;inset:0;z-index:9999;
+ background:rgba(5,30,50,.78);
+ align-items:center;justify-content:center;padding:18px
+}
+.popup.show{display:flex}
+.popup-box{
+ background:white;width:100%;max-width:470px;
+ border:5px solid #176b9e;border-radius:20px;
+ padding:32px 22px;text-align:center;
+ animation:appear .4s ease
+}
+@keyframes appear{
+ from{transform:scale(.65);opacity:0}
+ to{transform:scale(1);opacity:1}
+}
+.popup-title{font-size:27px;color:#07558a;font-weight:bold}
+.popup-number{
+ font-size:65px;font-weight:bold;color:#07558a;
+ letter-spacing:10px;margin:20px 0
+}
+.popup-name{font-size:25px;font-weight:bold;margin:15px 0 25px}
+.popup-close{background:#07558a;color:white;width:100%}
+
+@media(max-width:600px){
+ .container{width:94%;margin:14px auto}
+ .machine,.section{padding:16px;border-radius:13px}
+ .slots{gap:8px;margin:20px 0}
+ .slot{width:29%;height:clamp(76px,22vw,100px);font-size:clamp(38px,12vw,48px)}
+ .spin-btn{width:100%;padding:15px 10px}
+ .sound-btn{padding:11px 13px}
+ input{font-size:16px}
+ .person{align-items:flex-start}
+ .popup-box{padding:25px 17px}
+ header h1{font-size:21px}
+ .machine-title{font-size:19px}
+ .popup-number{font-size:48px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>ก่อสร้างกรมชลประทานขนาดใหญ่ที่8</h1>
+ <p>ระบบกิจกรรมสุ่มหมายเลขผู้โชคดี</p>
+</header>
+
+<div class="container">
+
+ <div class="machine">
+  <div class="machine-title">ลุ้นผู้โชคดีได้รับรางวัล</div>
+
+  <div class="slots">
+   <div class="slot" id="slot1">0</div>
+   <div class="slot" id="slot2">0</div>
+   <div class="slot" id="slot3">0</div>
+  </div>
+
+  <button class="spin-btn" id="spinBtn" onclick="spin()">
+   ▶ เริ่มสุ่มผู้โชคดี
+  </button>
+
+  <div>
+   <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔊 เปิดเสียง</button>
+   <button class="sound-btn" onclick="testVoice()">♫ ทดสอบเสียง</button>
+  </div>
+
+  <div class="status" id="status">กดปุ่มเพื่อเริ่มสุ่มหมายเลขผู้โชคดี</div>
+ </div>
+
+ <div class="section">
+  <h2>จัดการรายชื่อผู้เข้าร่วมกิจกรรม</h2>
+  <input id="personNumber" maxlength="3" inputmode="numeric" placeholder="หมายเลข 3 หลัก เช่น 009">
+  <input id="personName" placeholder="กรอกชื่อ-นามสกุล">
+  <button class="add-btn" onclick="addPerson()">+ เพิ่มรายชื่อ</button>
+ </div>
+
+ <div class="section">
+  <h2>รายชื่อผู้เข้าร่วมทั้งหมด</h2>
+  <div class="count" id="count"></div>
+  <div id="peopleList"></div>
+ </div>
+
+</div>
+
+<footer>กรมชลประทาน | ระบบสุ่มหมายเลขผู้โชคดี</footer>
+
+<!-- หน้าต่างผลรางวัลเด้งด้านหน้า -->
+<div class="popup" id="resultPopup">
+ <div class="popup-box">
+  <div class="popup-title">🎉 ขอแสดงความยินดี 🎉</div>
+  <div>หมายเลขผู้โชคดี</div>
+  <div class="popup-number" id="popupNumber">000</div>
+  <div class="popup-name" id="popupName"></div>
+  <button class="sound-btn" onclick="announceAgain()">🔊 ประกาศอีกครั้ง</button>
+  <button class="popup-close" onclick="closePopup()">ปิดหน้าต่าง</button>
+ </div>
+</div>
+
+<script>
+let people=[
+ {number:"001",name:"สมชาย ใจดี"},
+ {number:"002",name:"สมหญิง รักงาน"},
+ {number:"003",name:"วิชัย ขยันดี"},
+ {number:"004",name:"มานี มีสุข"},
+ {number:"005",name:"สุดา ใจงาม"},
+ {number:"006",name:"ประยุทธ ตั้งใจ"},
+ {number:"007",name:"อรทัย สดใส"},
+ {number:"008",name:"กิตติยา ใจดี"}
+];
+
+let isSpinning=false;
+let soundEnabled=true;
+let lastWinner=null;
+let audioContext=null;
+let thaiVoice=null;
+
+function initAudio(){
+ if(!audioContext){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC) audioContext=new AC();
+ }
+ if(audioContext && audioContext.state==="suspended"){
+  audioContext.resume();
+ }
+}
+
+// เสียงติ๊กระหว่างตัวเลขหมุน
+function playTick(){
+ if(!soundEnabled||!audioContext)return;
+
+ const osc=audioContext.createOscillator();
+ const gain=audioContext.createGain();
+ const now=audioContext.currentTime;
+
+ osc.type="sine";
+ osc.frequency.setValueAtTime(1200,now);
+ gain.gain.setValueAtTime(.0001,now);
+ gain.gain.exponentialRampToValueAtTime(.12,now+.004);
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.045);
+
+ osc.connect(gain);
+ gain.connect(audioContext.destination);
+ osc.start(now);
+ osc.stop(now+.05);
+}
+
+function loadVoice(){
+ if(!("speechSynthesis" in window))return;
+ const voices=speechSynthesis.getVoices();
+ thaiVoice=
+  voices.find(v=>v.lang.toLowerCase().includes("th") &&
+   /female|woman|หญิง|kanya|pim/i.test(v.name))
+  ||voices.find(v=>v.lang.toLowerCase().includes("th"))
+  ||null;
+}
+
+if("speechSynthesis" in window){
+ loadVoice();
+ speechSynthesis.onvoiceschanged=loadVoice;
+}
+
+function speak(message,rate=.75){
+ if(!soundEnabled||!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(message);
+ utterance.lang="th-TH";
+ utterance.rate=rate;
+ utterance.pitch=1.3;
+ utterance.volume=1;
+ if(thaiVoice)utterance.voice=thaiVoice;
+ speechSynthesis.speak(utterance);
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#039;"
+ }[c]));
+}
+
+function renderPeople(){
+ document.getElementById("count").textContent="จำนวน "+people.length+" คน";
+ const list=document.getElementById("peopleList");
+
+ if(people.length===0){
+  list.innerHTML="<p>ไม่มีรายชื่อผู้เข้าร่วมแล้ว</p>";
+  return;
+ }
+
+ list.innerHTML=people.map((p,i)=>`
+  <div class="person">
+   <div><strong>${escapeHTML(p.number)}</strong> - ${escapeHTML(p.name)}</div>
+   <button class="delete-btn" onclick="deletePerson(${i})">ลบ</button>
+  </div>
+ `).join("");
+}
+
+function addPerson(){
+ if(isSpinning)return;
+ const number=document.getElementById("personNumber").value.trim();
+ const name=document.getElementById("personName").value.trim();
+
+ if(!/^\d{3}$/.test(number)){
+  alert("กรุณากรอกหมายเลข 3 หลัก");return;
+ }
+ if(!name){alert("กรุณากรอกชื่อ");return;}
+ if(people.some(p=>p.number===number)){
+  alert("หมายเลขนี้มีอยู่แล้ว");return;
+ }
+
+ people.push({number,name});
+ document.getElementById("personNumber").value="";
+ document.getElementById("personName").value="";
+ renderPeople();
+}
+
+function deletePerson(index){
+ if(isSpinning)return;
+ if(confirm("ต้องการลบรายชื่อนี้ใช่หรือไม่?")){
+  people.splice(index,1);
+  renderPeople();
+ }
+}
+
+function spin(){
+ if(isSpinning)return;
+ if(people.length===0){
+  alert("ไม่มีรายชื่อสำหรับสุ่มแล้ว");return;
+ }
+
+ initAudio();
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+
+ isSpinning=true;
+ document.getElementById("spinBtn").disabled=true;
+ document.getElementById("resultPopup").classList.remove("show");
+ document.getElementById("status").textContent="กำลังสุ่มหมายเลขผู้โชคดี...";
+
+ const winnerIndex=Math.floor(Math.random()*people.length);
+ const winner=people[winnerIndex];
+ const digits=winner.number.split("");
+ const slots=[
+   document.getElementById("slot1"),
+   document.getElementById("slot2"),
+   document.getElementById("slot3")
+  ];
+ let completed=0;
+
+ slots.forEach((slot,index)=>{
+  slot.classList.add("spinning");
+
+  setTimeout(()=>{
+   let ticks=0;
+   const maxTicks=22+index*10;
+
+   const timer=setInterval(()=>{
+    slot.textContent=Math.floor(Math.random()*10);
+    playTick();
+    ticks++;
+
+    if(ticks>=maxTicks){
+     clearInterval(timer);
+     slot.textContent=digits[index];
+     slot.classList.remove("spinning");
+     completed++;
+
+     if(completed===3){
+      setTimeout(()=>finishSpin(winner,winnerIndex),400);
+     }
+    }
+   },100);
+  },index*450);
+ });
+}
+
+function finishSpin(winner,winnerIndex){
+ lastWinner=winner;
+
+ // นำชื่อผู้ชนะออกจากรายชื่อเพื่อไม่ให้ถูกรางวัลซ้ำ
+ people.splice(winnerIndex,1);
+ renderPeople();
+
+ document.getElementById("popupNumber").textContent=winner.number;
+ document.getElementById("popupName").textContent=winner.name;
+ document.getElementById("resultPopup").classList.add("show");
+ document.getElementById("status").textContent="สุ่มสำเร็จ! ลบรายชื่อผู้ชนะออกแล้ว";
+
+ isSpinning=false;
+ document.getElementById("spinBtn").disabled=false;
+
+ speak("ขอแสดงความยินดีค่ะ หมายเลข "+
+  winner.number.split("").join(" ")+" คุณ "+
+  winner.name+" ได้รับรางวัลค่ะ",.72);
+}
+
+function closePopup(){
+ document.getElementById("resultPopup").classList.remove("show");
+}
+
+function announceAgain(){
+ if(!lastWinner)return;
+ speak("ขอแสดงความยินดีครับ หมายเลข "+
+  lastWinner.number.split("").join(" ")+" คุณ "+
+  lastWinner.name+" ได้รับรางวัลครับ",.72);
+}
+
+function testVoice(){
+ speak("สวัสดีค่ะ ยินดีต้อนรับเข้าสู่ระบบสุ่มผู้โชคดี ก่อสร้างกรมชลประทานขนาดใหญ่ที่8 ครับ",.72);
+}
+
+function toggleSound(){
+ soundEnabled=!soundEnabled;
+ if(!soundEnabled && "speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+ document.getElementById("soundBtn").textContent=
+  soundEnabled?"🔊 เปิดเสียง":"🔇 ปิดเสียง";
+}
+
+renderPeople();
+</script>
+
+</body>
+</html>
